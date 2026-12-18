@@ -99,6 +99,25 @@ by other means, and it can match a command that merely quotes one. The command
 itself is never stored, only the label, and the label goes through the same
 randomized response as everything else.
 
+## How prompts are classified
+
+Each prompt a person types is labelled on their machine, and only the label
+is kept (after randomized response). Slash commands and system-made prompts
+are skipped.
+
+| Label | Rule today |
+| --- | --- |
+| `initial` | The first prompt since the session started, whatever it says |
+| `correction` | Says the last result was wrong or unwanted ("no, that's wrong", "you broke it", "undo that") |
+| `clarification` | Asks rather than directs ("why did you...?", ends in a question mark) |
+| `refinement` | Builds on the last result ("also add...", "now rename...", "use X instead") |
+| `unclassified` | None of these, such as "ok" or "looks good" |
+
+A correction wins over a question, and both win over a refinement. These are
+keyword heuristics for English prompts, so expect misses: a small local model
+is planned to replace or back them. The prompt text is read only inside the
+classifier and is never stored, logged or sent.
+
 ## Open questions
 
 - **`p_truth` and k.** `0.75` in the example is a placeholder. Both need to be
@@ -110,5 +129,8 @@ randomized response as everything else.
 - **Event volume.** k-rr hides which label an event had, not how many events
   there were, so totals such as `tickets_worked` are exact. They may need
   bucketing or a separate count mechanism.
+- **What counts as `initial`.** It means the first prompt of a session, not of
+  a ticket. A session that moves between tickets undercounts it until ticket
+  resolution can mark the boundary.
 - **Cross tabs.** The schema can't answer "turns per ticket for bugs only". Is
   that worth a larger record?

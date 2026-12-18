@@ -1,5 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
+import { classifyPrompt } from './classifier'
 import { recordLabel } from './record'
 import { interruptSignal, isRevertCommand } from './signals'
 import { ENABLED, dropBuffered, isEnabled, todaysRollup } from './store'
@@ -11,7 +12,12 @@ function showStatus($: EngineInterface, enabled: boolean) {
 }
 
 export const register: Register = on => {
+  // Whether a prompt has been seen since the session started. The first one is
+  // the `initial` prompt; it's a flag only, no prompt text is kept anywhere.
+  let hasPrompted = false
+
   on('session.start', async ($, e, next) => {
+    hasPrompted = false
     await $.command.register({
       name: 'telemetry',
       description: 'AI usage census: opt in, opt out, or preview what would be sent',
@@ -19,6 +25,17 @@ export const register: Register = on => {
     })
     showStatus($, await isEnabled($))
 
+    return next(e)
+  })
+
+  // Prompt class. Slash commands and system-made prompts aren't the person
+  // talking to the model, so they're skipped. Only the label is recorded.
+  on('prompt.submit', async ($, e, next) => {
+    if (e.command === undefined && e.isMeta === undefined) {
+      const label = classifyPrompt(e.text, !hasPrompted)
+      hasPrompted = true
+      await recordLabel($, 'prompt_class', label)
+    }
     return next(e)
   })
 
