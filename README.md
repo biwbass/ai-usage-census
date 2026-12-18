@@ -43,8 +43,15 @@ Then, inside the session:
 - `/telemetry off` opts out and drops anything still buffered
 - `/telemetry` with no argument shows the current status
 
-At this stage the mod only handles consent and preview. It doesn't capture or
-send anything yet.
+At this stage the mod handles consent and preview, and can apply randomized
+response to labelled events and buffer them by day. Nothing captures events or
+sends a rollup yet.
+
+The noise logic has no Claude Code dependency and runs on its own:
+
+```bash
+node --test plugins/census-telemetry/tests/noise.spec.ts
+```
 
 ## Status
 

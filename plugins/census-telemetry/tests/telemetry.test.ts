@@ -1,6 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
+import { recordLabel, recordWorkedTicket } from '../hooks/record'
+
 // Runs `/telemetry <args>` as if the person typed it in the composer.
 const telemetry = ($: Engine, args = '') =>
   $.command.run({
@@ -62,4 +64,26 @@ test('anything else shows usage', async ($, on) => {
   mock.clock(on, { now: OCT_20 })
 
   expect((await telemetry($, 'maybe')).text).toContain('Usage')
+})
+
+test('recording does nothing until opted in', async ($, on) => {
+  mock.store(on)
+  mock.clock(on, { now: OCT_20 })
+
+  expect(await recordLabel($, 'prompt_class', 'correction')).toBe(false)
+  expect(await $.store.keys()).toEqual([])
+})
+
+test('recording buffers one noised event in today\'s rollup', async ($, on) => {
+  mock.store(on, { enabled: true })
+  mock.clock(on, { now: OCT_20 })
+
+  expect(await recordLabel($, 'prompt_class', 'correction')).toBe(true)
+  expect(await recordWorkedTicket($, '6-15', 'bug')).toBe(true)
+
+  const rollup = (await $.store.get('rollup:2026-10-20')) as any
+  const total = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0)
+  expect(total(rollup.activity.prompt_class)).toBe(1)
+  expect(rollup.activity.tickets_worked).toBe(1)
+  expect(total(rollup.activity.work_type)).toBe(1)
 })
