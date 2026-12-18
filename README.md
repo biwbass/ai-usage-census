@@ -47,10 +47,11 @@ At this stage the mod handles consent and preview, and can apply randomized
 response to labelled events and buffer them by day. Nothing captures events or
 sends a rollup yet.
 
-The noise logic has no Claude Code dependency and runs on its own:
+To run the mod's tests (they run against the engine, so Claude Code is needed):
 
 ```bash
-node --test plugins/census-telemetry/tests/noise.spec.ts
+claude plugin test plugins/census-telemetry
+claude plugin validate plugins/census-telemetry
 ```
 
 ## Status

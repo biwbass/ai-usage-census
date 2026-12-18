@@ -14,8 +14,12 @@ async function update($: EngineInterface, change: (rollup: DailyRollup) => Daily
   return true
 }
 
-export const recordLabel = ($: EngineInterface, group: NoisedGroup, label: string, rng?: Rng) =>
-  update($, rollup => recordEvent(rollup, group, label, rng))
+// Function declarations, not arrow consts: the engine only follows `$` into a
+// declaration when it is passed across a module boundary.
+export function recordLabel($: EngineInterface, group: NoisedGroup, label: string, rng?: Rng) {
+  return update($, rollup => recordEvent(rollup, group, label, rng))
+}
 
-export const recordWorkedTicket = ($: EngineInterface, turnsBucket: string, workType: string, rng?: Rng) =>
-  update($, rollup => recordTicket(rollup, turnsBucket, workType, rng))
+export function recordWorkedTicket($: EngineInterface, turnsBucket: string, workType: string, rng?: Rng) {
+  return update($, rollup => recordTicket(rollup, turnsBucket, workType, rng))
+}
