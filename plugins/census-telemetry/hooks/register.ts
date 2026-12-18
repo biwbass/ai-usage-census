@@ -1,5 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
+import { recordLabel } from './record'
+import { interruptSignal, isRevertCommand } from './signals'
 import { ENABLED, dropBuffered, isEnabled, todaysRollup } from './store'
 
 const USAGE = 'Usage: /telemetry on | off | preview'
@@ -18,6 +20,23 @@ export const register: Register = on => {
     showStatus($, await isEnabled($))
 
     return next(e)
+  })
+
+  // Hard signals. Each hook only observes and always passes the event on, and
+  // each records a label through the opt-in gate, so none needs to check it.
+  on('classic.Interrupt', async ($, e, next) => {
+    const signal = interruptSignal(e)
+    if (signal) await recordLabel($, 'hard_signals', signal)
+    return next(e)
+  })
+
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const ran = await next(e)
+    // Count a revert that went through, not one that was refused or failed.
+    if (ran.deny === undefined && ran.isError !== true && isRevertCommand(e.command)) {
+      await recordLabel($, 'hard_signals', 'reverts')
+    }
+    return ran
   })
 
   on('command.run', { command: 'telemetry' }, async ($, e) => {

@@ -84,6 +84,21 @@ once, and only its labels are randomized. The mod code is in
 [`hooks/noise.ts`](../plugins/census-telemetry/hooks/noise.ts) and the
 de-biasing function there is what the dashboard and outcome job should reuse.
 
+## How hard signals are detected
+
+`hard_signals` come from engine events, never from reading what was typed:
+
+| Signal | Counted when |
+| --- | --- |
+| `interrupts` | A person stops a turn (Esc, Ctrl+C). Stops by the system or another session don't count, nor does rewinding |
+| `permission_rejections` | A person denies a permission prompt |
+| `reverts` | A shell command that threw work away ran and succeeded: `git revert`, `git restore`, `git checkout -- <path>`, `git reset --hard` or `git clean` |
+
+The revert rule is a heuristic on the command's verbs. It misses a revert made
+by other means, and it can match a command that merely quotes one. The command
+itself is never stored, only the label, and the label goes through the same
+randomized response as everything else.
+
 ## Open questions
 
 - **`p_truth` and k.** `0.75` in the example is a placeholder. Both need to be
