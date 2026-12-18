@@ -44,7 +44,7 @@ Then, inside the session:
 - `/telemetry` with no argument shows the current status
 
 At this stage the mod handles consent and preview, applies randomized response
-to labelled events, buffers them by day, and captures interrupts, permission
+to labelled events, buffers them by day, and captures prompt classes, interrupts, permission
 rejections and reverts. It doesn't capture anything else or send a rollup yet.
 
 To run the mod's tests (they run against the engine, so Claude Code is needed):
