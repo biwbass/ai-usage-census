@@ -59,11 +59,30 @@ so arrival time can't be used to tie a record to a person's working hours.
 
 ## How noise is applied
 
-For each labelled event (a prompt class, an agent invocation, a BMAD phase and
-so on), the device keeps the true label with probability `p_truth` and
-otherwise replaces it with one drawn uniformly from the same category. It then
-counts. The server knows `p_truth`, so it can de-bias totals across many
-devices, but no single record says for sure what one person did.
+Noise is applied **as each event happens**, so the buffered rollup never holds
+a true tally. For each labelled event (a prompt class, an agent invocation, a
+BMAD phase, a hard signal, a ticket's turn bucket or work type), the device
+keeps the true label with probability `p_truth`. Otherwise it reports a label
+drawn uniformly from the whole category, which can be the true label again. So
+a label is reported truthfully with probability `p_truth + (1 - p_truth) / k`
+for a category of `k` labels. It then counts the reported label. Randomness
+comes from the platform's cryptographic generator, never `Math.random`.
+
+The server knows `p_truth` from the record, so it de-biases the sum of many
+devices' counts for one category. With `n` events in total across the `k`
+labels and `c_j` reported as label `j`:
+
+```
+estimate_j = (c_j - n * (1 - p_truth) / k) / p_truth
+```
+
+Estimates are unbiased but can be fractional or below zero when a label is
+rare, and no single record says for sure what one person did.
+
+`tickets_worked` is the one count that isn't noised: each ticket is counted
+once, and only its labels are randomized. The mod code is in
+[`hooks/noise.ts`](../plugins/census-telemetry/hooks/noise.ts) and the
+de-biasing function there is what the dashboard and outcome job should reuse.
 
 ## Open questions
 
@@ -73,7 +92,8 @@ devices, but no single record says for sure what one person did.
   device's records linkable from day to day even without an ID. k-suppression
   at query time covers reporting, but the collector may also need to drop or
   merge rare pairs on intake.
-- **Bucketing counts.** Raw counts such as `hard_signals` aren't noised by
-  k-rr. They may need bucketing or a separate count mechanism.
+- **Event volume.** k-rr hides which label an event had, not how many events
+  there were, so totals such as `tickets_worked` are exact. They may need
+  bucketing or a separate count mechanism.
 - **Cross tabs.** The schema can't answer "turns per ticket for bugs only". Is
   that worth a larger record?

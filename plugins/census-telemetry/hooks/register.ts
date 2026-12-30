@@ -1,35 +1,8 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { ROLES, emptyRollup, utcDay } from './rollup'
-import type { DailyRollup, Role } from './rollup'
-
-// $.store keys. `rollup:<day>` holds the not-yet-sent rollup for that day.
-const ENABLED = 'enabled'
-const ROLE = 'role'
-const ROLLUP_PREFIX = 'rollup:'
+import { ENABLED, dropBuffered, isEnabled, todaysRollup } from './store'
 
 const USAGE = 'Usage: /telemetry on | off | preview'
-
-async function isEnabled($: EngineInterface): Promise<boolean> {
-  return (await $.store.get(ENABLED)) === true
-}
-
-async function role($: EngineInterface): Promise<Role> {
-  const stored = await $.store.get(ROLE)
-  return ROLES.find(one => one === stored) ?? 'other'
-}
-
-async function todaysRollup($: EngineInterface): Promise<DailyRollup> {
-  const day = utcDay(await $.clock.now())
-  const buffered = await $.store.get(ROLLUP_PREFIX + day)
-  return (buffered as DailyRollup | undefined) ?? emptyRollup(day, await role($))
-}
-
-async function dropBuffered($: EngineInterface): Promise<number> {
-  const keys = (await $.store.keys()).filter(key => key.startsWith(ROLLUP_PREFIX))
-  await Promise.all(keys.map(key => $.store.delete(key)))
-  return keys.length
-}
 
 function showStatus($: EngineInterface, enabled: boolean) {
   $.ui.status(enabled ? 'census: on' : undefined)
